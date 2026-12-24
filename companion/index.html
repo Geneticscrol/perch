@@ -9,28 +9,103 @@
 <body>
   <header>
     <div>
-      <p class="kicker">Vicharak ShrikeFi · receive only</p>
+      <p class="kicker">Vicharak ShrikeFi · passive by default</p>
       <h1>PERCH</h1>
-      <p class="lede">Management-frame census. No association, no scan, no transmit.</p>
+      <p class="lede">802.11 management-frame census. Salted hashes only; optional opt-in test TX when firmware enables PERCH_TX_ENABLE=1.</p>
     </div>
-    <button id="connect" type="button">Connect</button>
+    <div class="toolbar">
+      <button id="connect" type="button">Connect</button>
+      <button id="disconnect" type="button" class="secondary" disabled>Disconnect</button>
+      <button id="demo" type="button" class="secondary">Demo</button>
+      <button id="loadBtn" type="button" class="secondary">Load .jsonl</button>
+      <input id="fileInput" type="file" accept=".jsonl,.log,.txt" hidden />
+      <button id="pause" type="button" class="secondary" disabled>Pause</button>
+      <button id="export" type="button" class="secondary" disabled>Export .jsonl</button>
+    </div>
   </header>
+
+  <div id="serialBanner" class="banner" role="status" hidden></div>
+
   <p class="note">Survey a place you are allowed to observe. Addresses on the wire are salted hashes, not MACs.</p>
+
   <section class="stats">
     <div><span>Channel</span><strong id="ch">–</strong></div>
+    <div><span>Uptime</span><strong id="uptime">–</strong></div>
     <div><span>Mgmt / s</span><strong id="rate">–</strong></div>
     <div><span>Beacons</span><strong id="beacons">–</strong></div>
     <div><span>Probes</span><strong id="probes">–</strong></div>
+    <div><span>Other Mgmt</span><strong id="otherMgmt">–</strong></div>
     <div><span>Stations</span><strong id="stations">–</strong></div>
+    <div><span>TX</span><strong id="txState">Passive</strong></div>
   </section>
+
+  <section class="dwell-strip" aria-label="Channel dwell summary">
+    <div><span>Cycles</span><strong id="dwellCycles">0</strong></div>
+    <div><span>Peak Ch</span><strong id="dwellPeak">–</strong></div>
+    <div><span>Busy Ch(s)</span><strong id="dwellBusy">None</strong></div>
+    <div><span>Quietest Ch</span><strong id="dwellQuietest">–</strong></div>
+    <label class="threshold-ctl">
+      <span>Busy Threshold</span>
+      <input id="busyThreshold" type="number" min="1" max="1000" value="10" />
+    </label>
+  </section>
+
   <section id="bars" class="bars" aria-label="Frames per channel, last dwell"></section>
+
+  <section id="txPanel" class="tx-panel" hidden>
+    <div class="tx-header">
+      <h2>Opt-In Test TX (Dual-Gated)</h2>
+      <span id="txLast" class="tx-last">Disarmed</span>
+    </div>
+    <p id="txModeNote" class="tx-note"></p>
+    <div class="tx-controls">
+      <label>TTL (s) <input id="txTtl" type="number" min="1" max="120" value="30" /></label>
+      <button id="txArmBtn" type="button">Arm</button>
+      <button id="txDisarmBtn" type="button" class="secondary">Disarm</button>
+      <label>Kind
+        <select id="txKind">
+          <option value="probe_req">probe_req</option>
+          <option value="beacon_test">beacon_test</option>
+        </select>
+      </label>
+      <label>Ch <input id="txCh" type="number" min="1" max="13" value="6" /></label>
+      <label>SSID <input id="txSsid" type="text" maxlength="32" value="PERCH-TEST" /></label>
+      <label>Count <input id="txCount" type="number" min="1" max="20" value="3" /></label>
+      <button id="txSendBtn" type="button" disabled>Send TX Burst</button>
+    </div>
+    <label class="tx-confirm">
+      <input id="txConfirm" type="checkbox" />
+      I confirm authorization to transmit bounded test frames on this channel.
+    </label>
+  </section>
+
+  <section class="table-controls" aria-label="Filter observed SSIDs">
+    <input id="ssidSearch" type="search" placeholder="Filter SSID or BSS..." />
+    <select id="chFilter" aria-label="Filter by channel">
+      <option value="">All channels</option>
+    </select>
+    <label class="checkbox-ctl">
+      <input id="hideHidden" type="checkbox" />
+      Hide hidden
+    </label>
+    <select id="sortBy" aria-label="Sort SSIDs by">
+      <option value="rssi">RSSI (strongest)</option>
+      <option value="ch">Channel</option>
+      <option value="ssid">SSID (A-Z)</option>
+      <option value="recent">Most recent</option>
+    </select>
+  </section>
+
   <table>
     <thead>
-      <tr><th>SSID</th><th>Ch</th><th>RSSI</th><th>Flags</th></tr>
+      <tr><th>SSID</th><th>Ch</th><th>RSSI</th><th>Flags</th><th>Age</th><th>BSS</th></tr>
     </thead>
     <tbody id="rows"></tbody>
   </table>
-  <p id="status" class="status">Not connected.</p>
+
+  <p id="status" class="status">Not connected. Try Demo or Load .jsonl, or Connect via Web Serial.</p>
+
+  <script src="parser.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
